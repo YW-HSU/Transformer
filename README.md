@@ -2,36 +2,6 @@
 
 互動式 Transformer 深度學習教學網站
 
-## 🚀 快速開始
-
-### 本地運行
-
-```bash
-# 使用 Python 內置服務器
-cd transformer-atlas
-python3 -m http.server 8000
-
-# 或使用 Node.js
-npx serve .
-```
-
-然後訪問 http://localhost:8000
-
-### GitHub Pages 部署
-
-此項目已配置自動部署到 GitHub Pages：
-
-1. 推送代碼到 GitHub
-2. 進入 Settings → Pages
-3. Source 選擇 "Deploy from a branch"
-4. Branch 選擇 "gh-pages" / "(root)"
-5. 點擊 Save
-
-或使用 GitHub Actions 自動部署（推薦）：
-
-1. 確保 `.github/workflows/deploy.yml` 存在
-2. 每次推送到 main 分支會自動部署
-
 ## 📚 內容結構
 
 - **第1章**：注意機制 - 數學原理與代碼實現
@@ -71,7 +41,3 @@ npx serve .
 ## 📝 許可證
 
 MIT License
-
-## 🤝 貢獻
-
-歡迎提交 Issue 和 Pull Request！
