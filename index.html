@@ -1,22 +1,2378 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="zh-TW">
-  <head>
-    <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="description" content="Transformer 深度解析 - 從數學原理到工業實現的完整指南" />
-    <title>Transformer Atlas | 深度學習教學</title>
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Transformer 深度解析：從數學原理到工業實現</title>
     
     <!-- Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Merriweather:ital,wght@0,300;0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&family=Noto+Sans+TC:wght@300;400;500;700&display=swap" rel="stylesheet">
     
-    <!-- KaTeX CSS -->
-    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.11/dist/katex.min.css">
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.tsx"></script>
-  </body>
+    <!-- KaTeX for Math -->
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.css">
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/katex.min.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/katex@0.16.9/dist/contrib/auto-render.min.js"></script>
+    
+    <!-- Prism for Code Highlighting -->
+    <link href="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/themes/prism-tomorrow.min.css" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/prism.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-python.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-bash.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/prismjs@1.29.0/components/prism-json.min.js"></script>
+    
+    <!-- Chart.js for Visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+    
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --bg-tertiary: #334155;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --text-muted: #64748b;
+            --accent-primary: #8b5cf6;
+            --accent-secondary: #06b6d4;
+            --accent-success: #10b981;
+            --accent-warning: #f59e0b;
+            --accent-error: #ef4444;
+            --border-color: #334155;
+            --shadow-color: rgba(0, 0, 0, 0.3);
+            --code-bg: #1e1e2e;
+            --gradient-start: #8b5cf6;
+            --gradient-end: #06b6d4;
+        }
+
+        [data-theme="light"] {
+            --bg-primary: #ffffff;
+            --bg-secondary: #f8fafc;
+            --bg-tertiary: #e2e8f0;
+            --text-primary: #0f172a;
+            --text-secondary: #475569;
+            --text-muted: #94a3b8;
+            --border-color: #e2e8f0;
+            --shadow-color: rgba(0, 0, 0, 0.1);
+            --code-bg: #f6f8fa;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            font-family: 'Inter', 'Noto Sans TC', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            line-height: 1.7;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        /* Typography */
+        h1, h2, h3, h4, h5, h6 {
+            font-weight: 700;
+            line-height: 1.3;
+            margin-bottom: 1rem;
+        }
+
+        h1 { font-size: 3rem; background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end)); -webkit-background-clip: text; -webkit-text-fill-color: transparent; background-clip: text; }
+        h2 { font-size: 2.25rem; color: var(--text-primary); border-bottom: 2px solid var(--accent-primary); padding-bottom: 0.5rem; margin-top: 3rem; }
+        h3 { font-size: 1.5rem; color: var(--accent-secondary); margin-top: 2rem; }
+        h4 { font-size: 1.25rem; color: var(--accent-primary); }
+
+        p { margin-bottom: 1rem; color: var(--text-secondary); }
+
+        a { color: var(--accent-primary); text-decoration: none; transition: color 0.2s; }
+        a:hover { color: var(--accent-secondary); }
+
+        /* Layout */
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 0 2rem;
+        }
+
+        /* Header */
+        header {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            z-index: 1000;
+            background: rgba(15, 23, 42, 0.9);
+            backdrop-filter: blur(12px);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 0;
+            transition: all 0.3s;
+        }
+
+        [data-theme="light"] header {
+            background: rgba(255, 255, 255, 0.9);
+        }
+
+        header .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            font-size: 1.5rem;
+            font-weight: 800;
+            color: var(--text-primary);
+        }
+
+        .logo-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.25rem;
+        }
+
+        .header-controls {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .btn {
+            padding: 0.5rem 1rem;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.2s;
+            border: none;
+            font-size: 0.875rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 20px var(--shadow-color);
+        }
+
+        .btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover {
+            background: var(--accent-primary);
+        }
+
+        /* Sidebar Navigation */
+        .sidebar {
+            position: fixed;
+            left: 0;
+            top: 73px;
+            bottom: 0;
+            width: 280px;
+            background: var(--bg-secondary);
+            border-right: 1px solid var(--border-color);
+            overflow-y: auto;
+            padding: 1.5rem 0;
+            z-index: 100;
+            transition: transform 0.3s;
+        }
+
+        .sidebar-nav {
+            list-style: none;
+        }
+
+        .sidebar-nav li {
+            margin-bottom: 0.25rem;
+        }
+
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1.5rem;
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+
+        .sidebar-nav a:hover, .sidebar-nav a.active {
+            background: var(--bg-tertiary);
+            color: var(--accent-primary);
+            border-left-color: var(--accent-primary);
+        }
+
+        .sidebar-nav .chapter-num {
+            width: 24px;
+            height: 24px;
+            background: var(--bg-tertiary);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: var(--accent-primary);
+        }
+
+        .sidebar-nav a.active .chapter-num {
+            background: var(--accent-primary);
+            color: white;
+        }
+
+        /* Main Content */
+        main {
+            margin-left: 280px;
+            margin-top: 73px;
+            min-height: calc(100vh - 73px);
+            padding: 2rem;
+        }
+
+        .content-wrapper {
+            max-width: 900px;
+            margin: 0 auto;
+        }
+
+        /* Hero Section */
+        .hero {
+            text-align: center;
+            padding: 4rem 0;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .hero::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle, rgba(139, 92, 246, 0.1) 0%, transparent 50%);
+            animation: pulse 8s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); opacity: 0.5; }
+            50% { transform: scale(1.1); opacity: 0.8; }
+        }
+
+        .hero-content {
+            position: relative;
+            z-index: 1;
+        }
+
+        .hero h1 {
+            font-size: 4rem;
+            margin-bottom: 1.5rem;
+            animation: fadeInUp 0.8s ease-out;
+        }
+
+        .hero-subtitle {
+            font-size: 1.25rem;
+            color: var(--text-secondary);
+            max-width: 600px;
+            margin: 0 auto 2rem;
+            animation: fadeInUp 0.8s ease-out 0.2s backwards;
+        }
+
+        .hero-meta {
+            display: flex;
+            justify-content: center;
+            gap: 2rem;
+            margin-top: 2rem;
+            animation: fadeInUp 0.8s ease-out 0.4s backwards;
+        }
+
+        .hero-meta-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--text-muted);
+            font-size: 0.875rem;
+        }
+
+        @keyframes fadeInUp {
+            from { opacity: 0; transform: translateY(30px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Cards */
+        .card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            transition: all 0.3s;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 30px var(--shadow-color);
+            border-color: var(--accent-primary);
+        }
+
+        .card-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-bottom: 1rem;
+        }
+
+        .card-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .card-badge {
+            padding: 0.25rem 0.75rem;
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: white;
+        }
+
+        /* Code Blocks */
+        pre[class*="language-"] {
+            background: var(--code-bg) !important;
+            border-radius: 12px;
+            padding: 1.25rem !important;
+            margin: 1rem 0 !important;
+            overflow-x: auto;
+            font-size: 0.875rem;
+            line-height: 1.6;
+            border: 1px solid var(--border-color);
+        }
+
+        code[class*="language-"] {
+            font-family: 'JetBrains Mono', monospace !important;
+            background: none !important;
+        }
+
+        :not(pre) > code {
+            background: var(--bg-tertiary);
+            padding: 0.2rem 0.4rem;
+            border-radius: 4px;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.875em;
+            color: var(--accent-secondary);
+        }
+
+        /* Math Formulas */
+        .math-block {
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+            border-left: 4px solid var(--accent-primary);
+            overflow-x: auto;
+        }
+
+        .math-inline {
+            padding: 0.2rem 0.4rem;
+            background: var(--bg-tertiary);
+            border-radius: 4px;
+        }
+
+        /* Interactive Components */
+        .interactive-demo {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            margin: 1.5rem 0;
+        }
+
+        .demo-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: var(--accent-primary);
+            margin-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+        }
+
+        .demo-controls {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .slider-container {
+            flex: 1;
+            min-width: 200px;
+        }
+
+        .slider-label {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 0.5rem;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        input[type="range"] {
+            width: 100%;
+            height: 6px;
+            border-radius: 3px;
+            background: var(--bg-tertiary);
+            appearance: none;
+            cursor: pointer;
+        }
+
+        input[type="range"]::-webkit-slider-thumb {
+            appearance: none;
+            width: 18px;
+            height: 18px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        input[type="range"]::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+        }
+
+        /* Visualization Canvas */
+        .viz-container {
+            background: var(--bg-tertiary);
+            border-radius: 12px;
+            padding: 1rem;
+            margin-top: 1rem;
+        }
+
+        .attention-grid {
+            display: grid;
+            gap: 2px;
+            margin-top: 1rem;
+        }
+
+        .attention-cell {
+            aspect-ratio: 1;
+            border-radius: 4px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: white;
+        }
+
+        .attention-cell:hover {
+            transform: scale(1.1);
+            z-index: 10;
+        }
+
+        /* Timeline */
+        .timeline {
+            position: relative;
+            padding-left: 2rem;
+            margin: 2rem 0;
+        }
+
+        .timeline::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: linear-gradient(to bottom, var(--gradient-start), var(--gradient-end));
+        }
+
+        .timeline-item {
+            position: relative;
+            padding-bottom: 2rem;
+            padding-left: 1.5rem;
+        }
+
+        .timeline-item::before {
+            content: '';
+            position: absolute;
+            left: -2rem;
+            top: 0.25rem;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: var(--accent-primary);
+            border: 3px solid var(--bg-primary);
+        }
+
+        .timeline-date {
+            font-size: 0.875rem;
+            color: var(--accent-secondary);
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+        }
+
+        .timeline-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .timeline-desc {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        /* Tables */
+        .table-container {
+            overflow-x: auto;
+            margin: 1.5rem 0;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        th, td {
+            padding: 1rem;
+            text-align: left;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        th {
+            background: var(--bg-tertiary);
+            font-weight: 600;
+            color: var(--accent-primary);
+            font-size: 0.875rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        tr:hover {
+            background: var(--bg-tertiary);
+        }
+
+        td {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        /* Feature Grid */
+        .feature-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            margin: 2rem 0;
+        }
+
+        .feature-card {
+            background: var(--bg-secondary);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            padding: 1.5rem;
+            transition: all 0.3s;
+        }
+
+        .feature-card:hover {
+            border-color: var(--accent-primary);
+            transform: translateY(-4px);
+        }
+
+        .feature-icon {
+            width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .feature-title {
+            font-size: 1.125rem;
+            font-weight: 600;
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .feature-desc {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        /* Animations */
+        .fade-in {
+            animation: fadeIn 0.5s ease-out;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .slide-up {
+            animation: slideUp 0.5s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        /* Progress Bar */
+        .progress-bar {
+            position: fixed;
+            top: 73px;
+            left: 0;
+            width: 0%;
+            height: 3px;
+            background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
+            z-index: 999;
+            transition: width 0.1s;
+        }
+
+        /* Mobile Menu Button */
+        .mobile-menu-btn {
+            display: none;
+            background: none;
+            border: none;
+            color: var(--text-primary);
+            font-size: 1.5rem;
+            cursor: pointer;
+        }
+
+        /* Scroll to Top */
+        .scroll-top {
+            position: fixed;
+            bottom: 2rem;
+            right: 2rem;
+width: 48px;
+            height: 48px;
+            background: linear-gradient(135deg, var(--gradient-start), var(--gradient-end));
+            border: none;
+            border-radius: 50%;
+            color: white;
+            font-size: 1.25rem;
+            cursor: pointer;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+            z-index: 998;
+        }
+
+        .scroll-top.visible {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .scroll-top:hover {
+            transform: translateY(-4px);
+        }
+
+        /* Footer */
+        footer {
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+            padding: 2rem 0;
+            margin-top: 4rem;
+        }
+
+        footer .container {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .footer-links {
+            display: flex;
+            gap: 1.5rem;
+        }
+
+        .footer-links a {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .footer-links a:hover {
+            color: var(--accent-primary);
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .sidebar {
+                transform: translateX(-100%);
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            main {
+                margin-left: 0;
+            }
+
+            .mobile-menu-btn {
+                display: block;
+            }
+
+            .hero h1 {
+                font-size: 2.5rem;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 0 1rem;
+            }
+
+            main {
+                padding: 1rem;
+            }
+
+            h1 { font-size: 2rem; }
+            h2 { font-size: 1.75rem; }
+            h3 { font-size: 1.25rem; }
+
+            .hero-meta {
+                flex-direction: column;
+                gap: 0.5rem;
+            }
+
+            .feature-grid {
+                grid-template-columns: 1fr;
+            }
+
+            footer .container {
+                flex-direction: column;
+                gap: 1rem;
+                text-align: center;
+            }
+        }
+
+        /* Print Styles */
+        @media print {
+            header, .sidebar, .scroll-top {
+                display: none;
+            }
+
+            main {
+                margin-left: 0;
+                padding: 0;
+            }
+
+            .card, .interactive-demo {
+                break-inside: avoid;
+            }
+        }
+
+        /* KaTeX Overrides */
+        .katex {
+            font-size: 1.1em;
+        }
+
+        .katex-display {
+            overflow-x: auto;
+            overflow-y: hidden;
+            padding: 0.5rem 0;
+        }
+
+        /* Copy Button */
+        .code-wrapper {
+            position: relative;
+        }
+
+        .copy-btn {
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            padding: 0.4rem 0.8rem;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            opacity: 0;
+        }
+
+        .code-wrapper:hover .copy-btn {
+            opacity: 1;
+        }
+
+        .copy-btn:hover {
+            background: var(--accent-primary);
+            color: white;
+        }
+
+        /* Tooltips */
+        .tooltip {
+            position: relative;
+        }
+
+        .tooltip::after {
+            content: attr(data-tip);
+            position: absolute;
+            bottom: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            padding: 0.5rem 1rem;
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+            font-size: 0.75rem;
+            border-radius: 6px;
+            white-space: nowrap;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.2s;
+            z-index: 100;
+        }
+
+        .tooltip:hover::after {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Search */
+        .search-box {
+            position: relative;
+            margin-bottom: 1rem;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 0.75rem 1rem 0.75rem 2.5rem;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 0.875rem;
+        }
+
+        .search-input:focus {
+            outline: none;
+            border-color: var(--accent-primary);
+        }
+
+        .search-icon {
+            position: absolute;
+            left: 0.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            color: var(--text-muted);
+        }
+    </style>
+</head>
+<body>
+    <!-- Progress Bar -->
+    <div class="progress-bar" id="progressBar"></div>
+
+    <!-- Header -->
+    <header>
+        <div class="container">
+            <div class="logo">
+                <div class="logo-icon">⚡</div>
+                <span>Transformer Atlas</span>
+            </div>
+            <div class="header-controls">
+                <button class="btn btn-secondary" id="themeToggle" title="切換主題">
+                    <span id="themeIcon">🌙</span>
+                </button>
+                <a href="https://github.com" target="_blank" class="btn btn-primary">
+                    GitHub
+                </a>
+                <button class="mobile-menu-btn" id="mobileMenuBtn">☰</button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Sidebar -->
+    <nav class="sidebar" id="sidebar">
+        <div style="padding: 0 1.5rem 1rem;">
+            <div class="search-box">
+                <span class="search-icon">🔍</span>
+                <input type="text" class="search-input" placeholder="搜尋章節..." id="searchInput">
+            </div>
+        </div>
+        <ul class="sidebar-nav" id="sidebarNav">
+            <li><a href="#hero" class="active"><span class="chapter-num">◉</span>概述</a></li>
+            <li><a href="#chapter1"><span class="chapter-num">1</span>注意機制</a></li>
+            <li><a href="#chapter2"><span class="chapter-num">2</span>多頭注意力</a></li>
+            <li><a href="#chapter3"><span class="chapter-num">3</span>位置編碼</a></li>
+            <li><a href="#chapter4"><span class="chapter-num">4</span>前饋網絡</a></li>
+            <li><a href="#chapter5"><span class="chapter-num">5</span>歸一化</a></li>
+            <li><a href="#chapter6"><span class="chapter-num">6</span>編碼器/解碼器</a></li>
+            <li><a href="#chapter7"><span class="chapter-num">7</span>訓練策略</a></li>
+            <li><a href="#chapter8"><span class="chapter-num">8</span>高效實現</a></li>
+            <li><a href="#chapter9"><span class="chapter-num">9</span>預訓練與微調</a></li>
+            <li><a href="#chapter10"><span class="chapter-num">10</span>評估與可解釋性</a></li>
+            <li><a href="#chapter11"><span class="chapter-num">11</span>前沿研究</a></li>
+            <li><a href="#chapter12"><span class="chapter-num">12</span>實戰：Mini GPT</a></li>
+        </ul>
+    </nav>
+
+    <!-- Main Content -->
+    <main>
+        <div class="content-wrapper">
+            <!-- Hero Section -->
+            <section id="hero" class="hero">
+                <div class="hero-content">
+                    <h1>Transformer 深度解析</h1>
+                    <p class="hero-subtitle">從數學原理到工業實現 — 涵蓋理論、程式碼、歷史與未來發展的完整指南</p>
+                    <div class="hero-meta">
+                        <div class="hero-meta-item">
+                            <span>📚</span>
+                            <span>12 個深度章節</span>
+                        </div>
+                        <div class="hero-meta-item">
+                            <span>🔬</span>
+                            <span>50+ 數學公式</span>
+                        </div>
+                        <div class="hero-meta-item">
+                            <span>💻</span>
+                            <span>20+ 可運行代碼示例</span>
+                        </div>
+                        <div class="hero-meta-item">
+                            <span>⚡</span>
+                            <span>互動式視覺化</span>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Introduction -->
+            <section>
+                <div class="card">
+                    <h3>🚀 Transformer 的革命</h3>
+                    <p>在 Transformer 之前，序列建模由 RNN/LSTM 主導。RNN 的順序計算特性使其無法並行，且長程依賴的捕獲需要複雜的門控機制。Transformer 完全拋棄循環，僅依賴注意力機制，实现了：</p>
+                    <ul style="margin-left: 1.5rem; color: var(--text-secondary);">
+                        <li><strong style="color: var(--accent-success);">並行計算：</strong>所有位置同時處理</li>
+                        <li><strong style="color: var(--accent-success);">全局感受野：</strong>直接建模任意距離的依賴</li>
+                        <li><strong style="color: var(--accent-success);">可擴展性：</strong>能夠擴展到千億參數以上</li>
+                    </ul>
+                </div>
+
+                <div class="feature-grid">
+                    <div class="feature-card">
+                        <div class="feature-icon">📐</div>
+                        <div class="feature-title">數學原理</div>
+                        <div class="feature-desc">深入理解每一個公式背後的數學動機，從縮放因子到注意力機制</div>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">🔧</div>
+                        <div class="feature-title">工程實現</div>
+                        <div class="feature-desc">掌握 FlashAttention、分散式訓練等工業級優化技巧</div>
+                    </div>
+                    <div class="feature-card">
+                        <div class="feature-icon">🔮</div>
+                        <div class="feature-title">前沿研究</div>
+                        <div class="feature-desc">了解 SSM、Ring Attention 等最新架構发展趋势</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Chapter 1: Attention Mechanism -->
+            <section id="chapter1">
+                <h2>第1章 注意機制：從直覺到數學</h2>
+                
+                <div class="card">
+                    <h3>1.1 注意作為軟尋址</h3>
+                    <p>給定查詢向量 $\mathbf{q}$，一組鍵 $\mathbf{k}_1, \ldots, \mathbf{k}_n$ 和對應的值 $\mathbf{v}_1, \ldots, \mathbf{v}_n$，注意力的輸出為：</p>
+                    
+                    <div class="math-block">
+                        $$\text{Attention}(\mathbf{q}, \mathbf{K}, \mathbf{V}) = \sum_{i=1}^{n} \frac{\exp(\mathbf{q} \cdot \mathbf{k}_i)}{\sum_{j=1}^{n} \exp(\mathbf{q} \cdot \mathbf{k}_j)} \mathbf{v}_i$$
+                    </div>
+                    
+                    <p>這等價於在鍵空間中執行軟尋址：查詢與每個鍵的相似度決定了對應值的關注程度。</p>
+                </div>
+
+                <div class="card">
+                    <h3>1.2 縮放因子的數學必要性</h3>
+                    <p><strong>問題：</strong>當 $d_k$ 較大時，點積 $\mathbf{q} \cdot \mathbf{k}$ 的值可能很大，導致 softmax 進入梯度極小的區域（飽和區）。</p>
+                    
+                    <p><strong>分析：</strong>假設 $\mathbf{q}$ 和 $\mathbf{k}$ 的分量是獨立同分布的隨機變量，均值為0，方差為1。則 $\mathbf{q} \cdot \mathbf{k} = \sum_{i=1}^{d_k} q_i k_i$，其均值為0，方差為 $d_k$。因此點積的標準差為 $\sqrt{d_k}$。</p>
+                    
+                    <div class="math-block">
+                        $$\text{Attention}(\mathbf{Q}, \mathbf{K}, \mathbf{V}) = \text{softmax}\left(\frac{\mathbf{Q}\mathbf{K}^T}{\sqrt{d_k}}\right)\mathbf{V}$$
+                    </div>
+                    
+                    <p>除以 $\sqrt{d_k}$ 後，方差變為1，將點積拉回到 softmax 的敏感區域。</p>
+                </div>
+
+                <div class="card">
+                    <h3>1.3 自注意力的計算圖</h3>
+                    <p>自注意力是查詢、鍵、值都來自同一輸入 $\mathbf{X}$ 的特殊情況：</p>
+                    
+                    <div class="math-block">
+                        $$\mathbf{Q} = \mathbf{X}\mathbf{W}_Q, \quad \mathbf{K} = \mathbf{X}\mathbf{W}_K, \quad \mathbf{V} = \mathbf{X}\mathbf{W}_V$$
+                    </div>
+                    
+                    <p>通常取 $d_k = d_v = d/h$（多頭情況）。</p>
+                    
+                    <h4>計算複雜度：</h4>
+                    <table>
+                        <tr>
+                            <th>操作</th>
+                            <th>複雜度</th>
+                        </tr>
+                        <tr>
+                            <td>$\mathbf{Q}\mathbf{K}^T$</td>
+                            <td>$O(n^2 d)$</td>
+                        </tr>
+                        <tr>
+                            <td>softmax</td>
+                            <td>$O(n^2)$</td>
+                        </tr>
+                        <tr>
+                            <td>與 $\mathbf{V}$ 相乘</td>
+                            <td>$O(n^2 d)$</td>
+                        </tr>
+                        <tr>
+                            <td><strong>總計</strong></td>
+                            <td><strong>$O(n^2 d)$</strong></td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <h3>1.4 代碼實現：從零開始的自注意力</h3>
+                    <div class="code-wrapper">
+                        <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                        <pre class="language-python"><code>import torch
+import torch.nn as nn
+import torch.nn.functional as F
+import math
+
+class ScaledDotProductAttention(nn.Module):
+    """縮放點積注意力"""
+    
+    def __init__(self, dropout=0.1):
+        super().__init__()
+        self.dropout = nn.Dropout(dropout)
+    
+    def forward(self, q, k, v, mask=None):
+        """
+        參數形狀:
+            q: (batch_size, ..., seq_len_q, d_k)
+            k: (batch_size, ..., seq_len_k, d_k)
+            v: (batch_size, ..., seq_len_v, d_v)
+            mask: (batch_size, ..., seq_len_q, seq_len_k)
+        """
+        d_k = q.size(-1)
+        scores = torch.matmul(q, k.transpose(-2, -1)) / math.sqrt(d_k)
+        
+        if mask is not None:
+            scores = scores.masked_fill(mask == 0, -1e9)
+        
+        attention_weights = F.softmax(scores, dim=-1)
+        attention_weights = self.dropout(attention_weights)
+        output = torch.matmul(attention_weights, v)
+        
+        return output, attention_weights
+
+# 測試
+if __name__ == "__main__":
+    batch_size, seq_len, d_k = 2, 4, 8
+    q = torch.randn(batch_size, seq_len, d_k)
+    k = torch.randn(batch_size, seq_len, d_k)
+    v = torch.randn(batch_size, seq_len, d_k)
+    
+    attn = ScaledDotProductAttention()
+    out, weights = attn(q, k, v)
+    
+    print("輸出形狀:", out.shape)      # (2,4,8)
+    print("注意權重形狀:", weights.shape)  # (2,4,4)</code></pre>
+                    </div>
+                </div>
+
+                <!-- Interactive Demo: Softmax Visualization -->
+                <div class="interactive-demo">
+                    <div class="demo-title">
+                        <span>🎮</span> 互動演示：Softmax 溫度效應
+                    </div>
+                    <p style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 1rem;">
+                        調整溫度參數，觀察概率分佈的變化。溫度越高，分佈越均勻；溫度越低，分佈越尖銳。
+                    </p>
+                    <div class="demo-controls">
+                        <div class="slider-container">
+                            <div class="slider-label">
+                                <span>溫度 (Temperature)</span>
+                                <span id="tempValue">1.0</span>
+                            </div>
+                            <input type="range" id="tempSlider" min="0.1" max="5" step="0.1" value="1">
+                        </div>
+                    </div>
+                    <div class="viz-container">
+                        <canvas id="softmaxChart" height="150"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Chapter 2: Multi-Head Attention -->
+            <section id="chapter2">
+                <h2>第2章 多頭注意力：信息論與集成視角</h2>
+                
+                <div class="card">
+                    <h3>2.1 為什麼需要多頭？</h3>
+                    <p>單頭注意力只能在一種子空間中計算相似度。多頭機制允許模型聯合關注來自不同表示子空間的信息。每個頭可以學習不同的注意力模式：</p>
+                    <ul style="margin-left: 1.5rem; color: var(--text-secondary);">
+                        <li>有的頭關注局部依賴</li>
+                        <li>有的頭關注長程依賴</li>
+                        <li>有的頭捕捉句法關係</li>
+                        <li>有的頭捕捉語義關係</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <h3>2.2 多頭的數學形式</h3>
+                    <p>設 $h$ 為頭數，每個頭的維度 $d_k = d/h$（通常取整除）。對於第 $i$ 個頭：</p>
+                    
+                    <div class="math-block">
+                        $$\text{head}_i = \text{Attention}(\mathbf{X}\mathbf{W}_i^Q, \mathbf{X}\mathbf{W}_i^K, \mathbf{X}\mathbf{W}_i^V)$$
+                    </div>
+                    
+                    <p>多頭輸出為拼接後線性投影：</p>
+                    
+                    <div class="math-block">
+                        $$\text{MultiHead}(\mathbf{X}) = \text{Concat}(\text{head}_1, \ldots, \text{head}_h)\mathbf{W}^O$$
+                    </div>
+                    
+                    <h4>參數量分析：</h4>
+                    <p>$h$ 個頭總參數量為 $3hd_k \cdot d + hd_v \cdot d = 4d^2$，與單頭（當 $h=1$ 時）參數量 $3d^2 + d^2 = 4d^2$ 相同。</p>
+                    
+                    <p style="color: var(--accent-success);"><strong>結論：多頭不增加參數量，僅改變計算方式！</strong></p>
+                </div>
+
+                <div class="card">
+                    <h3>2.3 代碼實現：完整的多頭注意力</h3>
+                    <div class="code-wrapper">
+                        <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                        <pre class="language-python"><code>class MultiHeadAttention(nn.Module):
+    def __init__(self, d_model, num_heads, dropout=0.1):
+        super().__init__()
+        assert d_model % num_heads == 0
+        
+        self.d_model = d_model
+        self.num_heads = num_heads
+        self.d_k = d_model // num_heads
+        self.d_v = d_model // num_heads
+        
+        # 線性投影
+        self.W_q = nn.Linear(d_model, d_model)
+        self.W_k = nn.Linear(d_model, d_model)
+        self.W_v = nn.Linear(d_model, d_model)
+        self.W_o = nn.Linear(d_model, d_model)
+        
+        self.attention = ScaledDotProductAttention(dropout)
+    
+    def _split_heads(self, x):
+        """將最後一維分割成 (num_heads, d_k)"""
+        batch_size, seq_len, _ = x.size()
+        return x.view(batch_size, seq_len, self.num_heads, self.d_k).transpose(1, 2)
+    
+    def _combine_heads(self, x):
+        """將頭合併"""
+        batch_size, _, seq_len, _ = x.size()
+        return x.transpose(1, 2).contiguous().view(batch_size, seq_len, self.d_model)
+    
+    def forward(self, query, key, value, mask=None):
+        # 線性投影
+        Q = self.W_q(query)
+        K = self.W_k(key)
+        V = self.W_v(value)
+        
+        # 分頭
+        Q = self._split_heads(Q)
+        K = self._split_heads(K)
+        V = self._split_heads(V)
+        
+        # 注意力計算
+        if mask is not None:
+            mask = mask.unsqueeze(1)  # 添加頭維度
+        attn_output, attn_weights = self.attention(Q, K, V, mask)
+        
+        # 合併頭
+        output = self._combine_heads(attn_output)
+        output = self.W_o(output)
+        
+        return output, attn_weights
+
+# 測試
+mha = MultiHeadAttention(d_model=512, num_heads=8)
+x = torch.randn(2, 10, 512)
+out, w = mha(x, x, x)
+print("多頭輸出形狀:", out.shape)   # (2,10,512)
+print("注意權重形狀:", w.shape)    # (2,8,10,10)</code></div>
+                </pre>
+                    </div>
+
+                <!-- Interactive: Attention Matrix -->
+                <div class="interactive-demo">
+                    <div class="demo-title">
+                        <span>🎮</span> 互動演示：注意矩陣熱力圖
+                    </div>
+                    <p style="color: var(--text-secondary); font-size: 0.875rem; margin-bottom: 1rem;">
+                        將滑鼠移到格子上查看具體的注意力權重值。點擊格子可以「鎖定」該位置。
+                    </p>
+                    <div class="viz-container">
+                        <div id="attentionViz" class="attention-grid" style="grid-template-columns: repeat(6, 1fr); max-width: 400px; margin: 0 auto;"></div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Chapter 3: Positional Encoding -->
+            <section id="chapter3">
+                <h2>第3章 位置編碼：從絕對到相對</h2>
+                
+                <div class="card">
+                    <h3>3.1 絕對位置編碼的理論基礎</h3>
+                    <p>Transformer 本身不具备顺序信息，因为自注意力是置换等变的：对输入 token 进行置换，输出也相应置换（不考虑位置编码时）。因此必须注入位置信息。</p>
+                    
+                    <p>原始 Transformer 使用正弦位置編碼：</p>
+                    
+                    <div class="math-block">
+                        $$PE_{(pos, 2i)} = \sin\left(\frac{pos}{10000^{2i/d}}\right)$$
+                        $$PE_{(pos, 2i+1)} = \cos\left(\frac{pos}{10000^{2i/d}}\right)$$
+                    </div>
+                    
+                    <h4>性質1：唯一性</h4>
+                    <p>每個位置獲得唯一編碼，且編碼之間有確定的相對關係。</p>
+                    
+                    <h4>性質2：相對位置線性變換</h4>
+                    <p>存在線性變換使得相對位置可以被學習。考慮一對維度 $(2i, 2i+1)$ 組成的二維子向量，存在塊對角矩陣實現。</p>
+                </div>
+
+                <div class="card">
+                    <h3>3.2 可學習位置編碼</h3>
+                    <p>現代模型（如 BERT）常使用可學習的位置嵌入。雖然簡單，但缺乏外推能力：訓練時最大長度設為 L，測試時若序列超過 L，則無法處理。</p>
+                    
+                    <div class="code-wrapper">
+                        <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                        <pre class="language-python"><code>class LearnablePositionalEncoding(nn.Module):
+    def __init__(self, d_model, max_len=512):
+        super().__init__()
+        self.pe = nn.Embedding(max_len, d_model)
+    
+    def forward(self, x):
+        # x shape: (batch_size, seq_len, d_model)
+        seq_len = x.size(1)
+        positions = torch.arange(seq_len, device=x.device).unsqueeze(0)
+        return x + self.pe(positions)</code></pre>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>3.3 相對位置編碼</h3>
+                    <p>為了更好的外推能力和捕捉相對關係，許多工作引入相對位置編碼。</p>
+                    
+                    <h4>Transformer-XL (Dai et al., 2019)</h4>
+                    <p>將絕對位置編碼替換為相對位置編碼：</p>
+                    
+                    <div class="math-block">
+                        $$A_{i,j} = \mathbf{q}_i^T\mathbf{k}_j + \mathbf{q}_i^T\mathbf{w}^R_{i-j} + \mathbf{w}^K^T\mathbf{k}_j + \mathbf{w}^V^T\mathbf{v}_j$$
+                    </div>
+                    
+                    <h4>T5 (Raffel et al., 2020)</h4>
+                    <p>使用簡化的相對位置偏置：</p>
+                    
+                    <div class="math-block">
+                        $$A_{i,j} = \mathbf{q}_i^T\mathbf{k}_j + b_{i-j}$$
+                    </div>
+</div>
+
+                <!-- Interactive: Positional Encoding Visualization -->
+                <div class="interactive-demo">
+                    <div class="demo-title">
+                        <span>🎮</span> 互動演示：正弦位置編碼波形
+                    </div>
+                    <div class="demo-controls">
+                        <div class="slider-container">
+                            <div class="slider-label">
+                                <span>維度索引 (i)</span>
+                                <span id="dimValue">0</span>
+                            </div>
+                            <input type="range" id="dimSlider" min="0" max="31" step="1" value="0">
+                        </div>
+                        <div class="slider-container">
+                            <div class="slider-label">
+                                <span>位置範圍</span>
+                                <span id="posRangeValue">100</span>
+                            </div>
+                            <input type="range" id="posRangeSlider" min="20" max="200" step="10" value="100">
+                        </div>
+                    </div>
+                    <div class="viz-container">
+                        <canvas id="posEncodingChart" height="200"></canvas>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Chapter 4: FFN -->
+            <section id="chapter4">
+                <h2>第4章 前饋網絡與激活函數</h2>
+                
+                <div class="card">
+                    <h3>4.1 FFN 的角色與數學</h3>
+                    <p>前饋網絡（FFN）是每個 Transformer 層的重要組成部分，對每個位置獨立應用相同的多層感知機：</p>
+                    
+                    <div class="math-block">
+                        $$\text{FFN}(\mathbf{x}) = \text{GELU}(\mathbf{x}\mathbf{W}_1 + \mathbf{b}_1)\mathbf{W}_2 + \mathbf{b}_2$$
+                    </div>
+                    
+                    <p>其中 $\mathbf{W}_1 \in \mathbb{R}^{d \times d_{ff}}$，$\mathbf{W}_2 \in \mathbb{R}^{d_{ff} \times d}$，通常 $d_{ff} = 4d$。</p>
+                    
+                    <p style="color: var(--accent-secondary);"><strong>從記憶網絡角度看：</strong>FFN 可以視為 key-value 記憶，第一層將輸入映射到高維空間（存儲記憶），第二層進行檢索壓縮。</p>
+                </div>
+
+                <div class="card">
+                    <h3>4.2 激活函數的數學性質</h3>
+                    <table>
+                        <tr>
+                            <th>激活函數</th>
+                            <th>公式</th>
+                            <th>優點</th>
+                            <th>缺點</th>
+                        </tr>
+                        <tr>
+                            <td>ReLU</td>
+                            <td>$\max(0, x)$</td>
+                            <td>計算簡單、稀疏激活</td>
+                            <td>負半軸梯度為0，可能導致神經元死亡</td>
+                        </tr>
+                        <tr>
+                            <td>GELU</td>
+                            <td>$x\Phi(x)$</td>
+                            <td>平滑、非線性、更強的表達能力</td>
+                            <td>計算稍複雜</td>
+                        </tr>
+                        <tr>
+                            <td>Swish/SiLU</td>
+                            <td>$x\sigma(x)$</td>
+                            <td>非單調、平滑梯度</td>
+                            <td>可能需要更多調參</td>
+                        </tr>
+                    </table>
+                    
+                    <p style="margin-top: 1rem;">其中 $\Phi(x)$ 是標準正態分佈的累積分佈函數。常用近似：</p>
+                    
+                    <div class="math-block">
+                        $$\text{GELU}(x) \approx 0.5x\left(1 + \tanh\left(\sqrt{\frac{2}{\pi}}\left(x + 0.044715x^3\right)\right)\right)$$
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>4.3 FFN 代碼實現</h3>
+                    <div class="code-wrapper">
+                        <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                        <pre class="language-python"><code>class FeedForward(nn.Module):
+    def __init__(self, d_model, d_ff, dropout=0.1, activation='gelu'):
+        super().__init__()
+        self.linear1 = nn.Linear(d_model, d_ff)
+        self.linear2 = nn.Linear(d_ff, d_model)
+        self.dropout = nn.Dropout(dropout)
+        
+        if activation == 'relu':
+            self.activation = nn.ReLU()
+        elif activation == 'gelu':
+            self.activation = nn.GELU()
+        elif activation == 'swish':
+            self.activation = nn.SiLU()
+        else:
+            raise ValueError(f"Unknown activation: {activation}")
+    
+    def forward(self, x):
+        return self.linear2(self.dropout(self.activation(self.linear1(x))))</code></pre>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Chapter 5: Normalization -->
+            <section id="chapter5">
+                <h2>第5章 歸一化：穩定訓練的關鍵</h2>
+                
+                <div class="card">
+                    <h3>5.1 為什麼需要歸一化？</h3>
+                    <p>深度神經網絡訓練中，層間輸入的分佈變化（內部協變量偏移）會導致梯度不穩定，收斂困難。歸一化技術旨在使每層輸入的分佈相對穩定。</p>
+                </div>
+
+                <div class="card">
+                    <h3>5.2 Layer Normalization (LN)</h3>
+                    <p>Layer Normalization 在特徵維度上進行歸一化，對每個樣本獨立計算均值和方差：</p>
+                    
+                    <div class="math-block">
+                        $$\mu = \frac{1}{d}\sum_{j=1}^{d} x_j$$
+                        $$\sigma^2 = \frac{1}{d}\sum_{j=1}^{d}(x_j - \mu)^2$$
+                        $$\text{LN}(\mathbf{x}) = \frac{\mathbf{x} - \mu}{\sqrt{\sigma^2 + \epsilon}} \odot \gamma + \beta$$
+                    </div>
+                    
+                    <table>
+                        <tr>
+                            <th>特性</th>
+                            <th>Batch Norm</th>
+                            <th>Layer Norm</th>
+                        </tr>
+                        <tr>
+                            <td>歸一化維度</td>
+                            <td>Batch 維度</td>
+                            <td>特徵維度</td>
+                        </tr>
+                        <tr>
+                            <td>依賴 batch size</td>
+                            <td>是</td>
+                            <td>否</td>
+                        </tr>
+                        <tr>
+                            <td>適合變長序列</td>
+                            <td>否</td>
+                            <td>是</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <h3>5.3 Pre-LN vs Post-LN 的梯度分析</h3>
+                    <p><strong>Post-LN：</strong>每個子層輸出經過殘差連接後，再施加 LN。原始 Transformer 採用此結構。</p>
+                    <p><strong>Pre-LN：</strong>每個子層輸入先進行 LN，再進行計算，最後再施加一次 LN。</p>
+                    
+                    <p style="color: var(--accent-success);"><strong>Pre-LN 的優點：</strong>梯度可以直接通過恆等分支流動，避免了 LN 可能帶來的梯度衰減。在深層 Transformer 中，Pre-LN 訓練更穩定，允許更高的學習率。</p>
+                </div>
+
+                <div class="card">
+<h3>5.4 RMSNorm</h3>
+                    <p>RMSNorm (Zhang & Sennrich, 2019) 簡化了 LN，僅使用均方根進行縮放：</p>
+                    
+                    <div class="math-block">
+                        $$\text{RMSNorm}(\mathbf{x}) = \frac{\mathbf{x}}{\sqrt{\frac{1}{d}\sum_{j=1}^{d}x_j^2 + \epsilon}} \odot \gamma$$
+                    </div>
+                    
+                    <p>它移除了均值中心化，計算更高效，且在許多任務中表現與 LN 相當。</p>
+                    
+                    <div class="code-wrapper">
+                        <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                        <pre class="language-python"><code>class RMSNorm(nn.Module):
+    def __init__(self, d_model, eps=1e-6):
+        super().__init__()
+        self.gamma = nn.Parameter(torch.ones(d_model))
+        self.eps = eps
+    
+    def forward(self, x):
+        variance = x.pow(2).mean(-1, keepdim=True)
+        x = x * torch.rsqrt(variance + self.eps)
+        return self.gamma * x</code></pre>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Chapter 6: Encoder-Decoder -->
+            <section id="chapter6">
+                <h2>第6章 編碼器與解碼器：堆疊的藝術</h2>
+                
+                <div class="card">
+                    <h3>6.1 編碼器整體結構</h3>
+                    <p>編碼器由 $N$ 個相同的層堆疊而成，每層包含：</p>
+                    <ul style="margin-left: 1.5rem; color: var(--text-secondary);">
+                        <li>一個多頭自注意力子層</li>
+                        <li>一個前饋子層</li>
+                        <li>每個子層後應用殘差連接和層歸一化</li>
+                    </ul>
+                    
+                    <p style="margin-top: 1rem;"><strong>信息流動：</strong>底層關注局部句法特徵，中層學習語義關係，高層捕獲抽象概念。這種層次化表示是 Transformer 強大的原因之一。</p>
+                </div>
+
+                <div class="card">
+                    <h3>6.2 解碼器的獨特設計</h3>
+                    <p>解碼器也由 $N$ 層堆疊，但每層包含三個子層：</p>
+                    <ol style="margin-left: 1.5rem; color: var(--text-secondary);">
+                        <li><strong>掩碼多頭自注意力：</strong>防止當前位置關注未來位置（因果性）</li>
+                        <li><strong>編碼器-解碼器多頭注意力：</strong>以編碼器輸出為鍵和值，解碼器表示為查詢</li>
+                        <li><strong>前饋網絡</strong></li>
+                    </ol>
+                </div>
+
+                <div class="card">
+                    <h3>6.3 掩碼機制</h3>
+                    <p>在自回歸生成中，解碼器在預測第 $t$ 個 token 時，只能看到前 $t-1$ 個 token。掩碼實現：</p>
+                    
+                    <div class="code-wrapper">
+                        <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                        <pre class="language-python"><code>def generate_subsequent_mask(sz):
+    """生成下三角掩碼，對角線及以下為1，以上為0"""
+    return torch.tril(torch.ones(sz, sz)).view(1, 1, sz, sz)
+
+# 使用時
+mask = generate_subsequent_mask(seq_len)
+# 將 mask 中為 0 的位置填充為 -1e9
+scores = scores.masked_fill(mask == 0, -1e9)</code></pre>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Chapter 7: Training -->
+            <section id="chapter7">
+                <h2>第7章 訓練策略：從熱身到收斂</h2>
+                
+                <div class="card">
+                    <h3>7.1 損失函數與標籤平滑</h3>
+                    <p>語言模型常用交叉熵損失。但為防止過擬合，採用標籤平滑（Label Smoothing）：</p>
+                    
+                    <div class="math-block">
+                        $$\text{soft\_label}(y) = (1 - \epsilon) \cdot \text{one\_hot}(y) + \frac{\epsilon}{|V|}$$
+                    </div>
+                    
+                    <p>其中 $|V|$ 是詞表大小，$\epsilon$ 通常取 0.1。這使模型在訓練時不會過度關注正確類別，提高泛化。</p>
+                </div>
+
+                <div class="card">
+                    <h3>7.2 優化器與學習率調度</h3>
+                    <p>Adam 是 Transformer 的標準優化器，參數 $\beta_1=0.9$, $\beta_2=0.98$, $\epsilon=10^{-9}$。</p>
+                    
+                    <p>為穩定訓練，使用 Noam 學習率調度：</p>
+                    
+                    <div class="math-block">
+                        $$\text{lr} = d_{\text{model}}^{-0.5} \cdot \min\left(\text{step}^{-0.5}, \text{step} \cdot \text{warmup}^{-1.5}\right)$$
+                    </div>
+                    
+                    <p>在 warmup 階段線性增加，之後按步數平方根倒數衰減。</p>
+                </div>
+
+                <div class="card">
+                    <h3>7.3 梯度裁剪與混合精度</h3>
+                    <p><strong>梯度裁剪：</strong>將梯度範數限制在閾值內，防止梯度爆炸</p>
+                    <div class="code-wrapper">
+                        <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                        <pre class="language-python"><code>torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm=1.0)</code></pre>
+                    </div>
+                    
+                    <p><strong>混合精度訓練（AMP）：</strong>利用 FP16 加速，同時保持 FP32 主權重</p>
+                    <div class="code-wrapper">
+                        <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                        <pre class="language-python"><code>scaler = torch.cuda.amp.GradScaler()
+
+for batch in loader:
+    optimizer.zero_grad()
+    with torch.cuda.amp.autocast():
+        output = model(src, tgt)
+        loss = criterion(output, tgt_y)
+    
+    scaler.scale(loss).backward()
+    scaler.unscale_(optimizer)
+    torch.nn.utils.clip_grad_norm_(model.parameters(), max_norm)
+    scaler.step(optimizer)
+    scaler.update()</code></pre>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Chapter 8: Efficient Implementation -->
+            <section id="chapter8">
+                <h2>第8章 高效實現與分散式訓練</h2>
+                
+                <div class="card">
+                    <h3>8.1 FlashAttention：內存高效的希望之光</h3>
+                    <p>標準注意力需要計算 $n \times n$ 注意力矩陣，內存佔用 $O(n^2)$。FlashAttention (Dao et al., 2022) 通過分塊計算和重計算，將內存降至 $O(n)$，速度提升 2-4 倍。</p>
+                    
+                    <p><strong>核心思想：</strong></p>
+                    <ul style="margin-left: 1.5rem; color: var(--text-secondary);">
+                        <li>將 $n$ 切分為塊，加載到 SRAM 中計算</li>
+                        <li>在線計算 softmax 歸一化因子（前向時累積）</li>
+                        <li>反向時重計算注意力矩陣，避免存儲中間結果</li>
+                    </ul>
+                    
+                    <p style="margin-top: 1rem; color: var(--accent-warning);"><strong>注意：</strong>FlashAttention 已集成到 PyTorch 2.0 的 <code>torch.nn.functional.scaled_dot_product_attention</code> 中，可自動啟用。</p>
+                </div>
+
+                <div class="card">
+                    <h3>8.2 稀疏注意力模式</h3>
+                    <table>
+                        <tr>
+                            <th>模式</th>
+                            <th>描述</th>
+                            <th>複雜度</th>
+                        </tr>
+                        <tr>
+                            <td>滑動窗口</td>
+                            <td>每個位置只關注其左右 $w$ 個鄰居</td>
+                            <td>$O(n \cdot w)$</td>
+                        </tr>
+                        <tr>
+                            <td>空洞滑動窗口</td>
+                            <td>擴大感受野，類似卷積的膨脹</td>
+                            <td>$O(n \cdot w)$</td>
+                        </tr>
+                        <tr>
+                            <td>全局 token</td>
+                            <td>設置一些全局 token 關注所有位置</td>
+                            <td>混合</td>
+                        </tr>
+                        <tr>
+                            <td>LSH 注意力</td>
+                            <td>對鍵進行局部敏感哈希</td>
+                            <td>$O(n)$</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <h3>8.3 分散式訓練策略</h3>
+                    <h4>數據並行</h4>
+                    <p>每個 GPU 持有完整模型副本，處理不同 micro-batch，梯度通過 all-reduce 同步。</p>
+                    
+                    <h4>ZeRO 優化器（DeepSpeed）</h4>
+                    <ul style="margin-left: 1.5rem; color: var(--text-secondary);">
+                        <li><strong>ZeRO-1：</strong>分片優化器狀態</li>
+                        <li><strong>ZeRO-2：</strong>分片優化器狀態 + 梯度</li>
+                        <li><strong>ZeRO-3：</strong>分片優化器狀態 + 梯度 + 參數</li>
+                    </ul>
+                    
+                    <h4 style="margin-top: 1rem;">模型並行與張量並行</h4>
+                    <p>將模型層或單層內的參數切分到不同設備。Megatron-LM 採用張量並行，將不同頭分配到不同設備。</p>
+                </div>
+            </section>
+
+            <!-- Chapter 9: Pretraining -->
+            <section id="chapter9">
+                <h2>第9章 預訓練與微調：從BERT到GPT</h2>
+                
+                <div class="card">
+                    <h3>9.1 預訓練任務設計</h3>
+                    <table>
+                        <tr>
+                            <th>模型</th>
+                            <th>預訓練任務</th>
+                            <th>特點</th>
+                        </tr>
+                        <tr>
+                            <td><strong>BERT</strong></td>
+                            <td>MLM + NSP</td>
+                            <td>雙向注意力，適合理解任務</td>
+                        </tr>
+                        <tr>
+                            <td><strong>GPT</strong></td>
+                            <td>自迴歸語言模型</td>
+                            <td>單向注意力，適合生成任務</td>
+                        </tr>
+                        <tr>
+                            <td><strong>XLNet</strong></td>
+                            <td>排列語言模型</td>
+                            <td>雙流注意力，避開位置泄露</td>
+                        </tr>
+                        <tr>
+                            <td><strong>BART</strong></td>
+                            <td>去噪自編碼</td>
+                            <td>編碼器雙向，解碼器自迴歸</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <h3>9.2 微調策略對比</h3>
+                    <table>
+                        <tr>
+                            <th>策略</th>
+                            <th>參數更新量</th>
+                            <th>適用場景</th>
+                        </tr>
+                        <tr>
+                            <td>全量微調</td>
+                            <td>100%</td>
+                            <td>下游數據充足</td>
+                        </tr>
+                        <tr>
+                            <td>適配器 (Adapter)</td>
+                            <td>~3-5%</td>
+                            <td>多任務部署</td>
+                        </tr>
+                        <tr>
+                            <td>LoRA</td>
+                            <td>~0.1-1%</td>
+                            <td>資源受限</td>
+                        </tr>
+                        <tr>
+                            <td>提示微調 (Prompt Tuning)</td>
+                            <td><0.01%</td>
+                            <td>Few-shot 場景</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <h3>9.3 LoRA 數學原理</h3>
+                    <p>設原權重為 $\mathbf{W}_0 \in \mathbb{R}^{d \times k}$，LoRA 引入 $\mathbf{B} \in \mathbb{R}^{d \times r}$ 和 $\mathbf{A} \in \mathbb{R}^{r \times k}$，其中 $r \ll \min(d, k)$：</p>
+                    
+                    <div class="math-block">
+                        $$\mathbf{h} = \mathbf{W}_0 \mathbf{x} + \Delta\mathbf{W}\mathbf{x} = \mathbf{W}_0 \mathbf{x} + \mathbf{B}\mathbf{A}\mathbf{x}$$
+                    </div>
+                    
+                    <p>訓練時只更新 $\mathbf{A}$ 和 $\mathbf{B}$，$\mathbf{W}_0$ 凍結。</p>
+                    
+                    <div class="code-wrapper">
+                        <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                        <pre class="language-python"><code>class LoRALayer(nn.Module):
+    def __init__(self, in_features, out_features, rank=4):
+        super().__init__()
+        self.lora_A = nn.Parameter(torch.zeros(rank, in_features))
+        self.lora_B = nn.Parameter(torch.zeros(out_features, rank))
+        nn.init.kaiming_uniform_(self.lora_A, a=math.sqrt(5))
+        # lora_B 初始化為0，使初始時 LoRA 無影響
+    
+    def forward(self, x):
+        return (x @ self.lora_A.T) @ self.lora_B.T</code></pre>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Chapter 10: Evaluation -->
+            <section id="chapter10">
+                <h2>第10章 評估與可解釋性</h2>
+                
+                <div class="card">
+                    <h3>10.1 評估指標詳解</h3>
+                    <table>
+                        <tr>
+                            <th>指標</th>
+                            <th>適用任務</th>
+                            <th>描述</th>
+                        </tr>
+                        <tr>
+                            <td><strong>PPL</strong></td>
+                            <td>語言模型</td>
+                            <td>困惑度，越低越好</td>
+                        </tr>
+                        <tr>
+                            <td><strong>BLEU</strong></td>
+                            <td>機器翻譯</td>
+                            <td>n-gram 精確度 + 長度懲罰</td>
+                        </tr>
+                        <tr>
+                            <td><strong>ROUGE</strong></td>
+                            <td>文本摘要</td>
+                            <td>基於召回率的 n-gram 重疊</td>
+                        </tr>
+                        <tr>
+                            <td><strong>BERTScore</strong></td>
+                            <td>通用</td>
+                            <td>使用 BERT 嵌入計算相似度</td>
+                        </tr>
+                    </table>
+                </div>
+
+                <div class="card">
+                    <h3>10.2 可解釋性方法</h3>
+                    <ul style="margin-left: 1.5rem; color: var(--text-secondary);">
+                        <li><strong>注意力可視化：</strong>展示多頭注意力權重，可揭示模型關注的模式</li>
+                        <li><strong>梯度歸因：</strong>計算輸出對輸入的梯度，表示每個 token 的重要性</li>
+                        <li><strong>探針任務：</strong>訓練線性分類器探測模型中間層是否包含特定語言學信息</li>
+                        <li><strong>因果追蹤：</strong>干預模型內部狀態，觀察輸出變化，定位關鍵神經元</li>
+                    </ul>
+                </div>
+            </section>
+
+            <!-- Chapter 11: Frontiers -->
+            <section id="chapter11">
+                <h2>第11章 前沿研究：超越 Transformer</h2>
+                
+                <div class="card">
+                    <h3>11.1 狀態空間模型（SSM）</h3>
+                    <p>狀態空間模型（如 S4, Mamba）將序列建模為連續系統的離散化，具有線性複雜度 $O(n)$：</p>
+                    
+                    <div class="math-block">
+                        $$\mathbf{h}_t = \mathbf{\bar{A}}\mathbf{h}_{t-1} + \mathbf{\bar{B}}\mathbf{x}_t$$
+                        $$\mathbf{y}_t = \mathbf{\bar{C}}\mathbf{h}_t + \mathbf{\bar{D}}\mathbf{x}_t$$
+                    </div>
+                    
+                    <p>通過 HiPPO 初始化 $\mathbf{A}$，可捕獲長程依賴。Mamba 進一步引入選擇機制，使 $\mathbf{B}, \mathbf{C}$ 依賴輸入，達到類似注意力的效果。</p>
+                </div>
+
+                <div class="card">
+                    <h3>11.2 Ring Attention 與無限長序列</h3>
+                    <p>Ring Attention (Liu et al., 2023) 通過將序列分塊並分布在多個設備上，以通信掩蓋計算，實現無限長序列訓練。</p>
+                </div>
+
+                <div class="card">
+                    <h3>11.3 大模型的湧現能力</h3>
+                    <p>隨著模型規模增大（>10B 參數），出現了一些小模型不具備的能力：</p>
+                    <ul style="margin-left: 1.5rem; color: var(--text-secondary);">
+                        <li><strong>上下文學習：</strong>模型僅通過示例輸入即可完成任務，無需梯度更新</li>
+                        <li><strong>思維鏈：</strong>模型通過生成中間推理步驟，解決複雜數學和常識問題</li>
+                        <li><strong>指令遵循：</strong>經過指令微調，模型能理解人類意圖並遵循指令</li>
+                    </ul>
+                </div>
+
+                <div class="card">
+                    <h3>11.4 縮放定律</h3>
+                    <p>Kaplan et al. (2020) 和 Hoffmann et al. (2022) 提出了大模型的縮放定律：</p>
+                    
+                    <div class="math-block">
+                        $$N \propto C^{0.5}, \quad D \propto C^{0.5}$$
+                    </div>
+                    
+                    <p>對於給定計算預算 C，最優模型大小 N 和數據量 D 應滿足上述關係。這意味著應同時擴大模型和數據。</p>
+                </div>
+            </section>
+
+            <!-- Chapter 12: Implementation -->
+            <section id="chapter12">
+                <h2>第12章 實戰：從零訓練一個 Mini GPT</h2>
+                
+                <div class="card">
+                    <h3>12.1 Mini GPT 模型實現</h3>
+                    <p>以下是一個約 1.24 億參數的 GPT-2 級別模型實現（僅解碼器）：</p>
+                    
+                    <div class="code-wrapper">
+                        <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                        <pre class="language-python"><code>import torch
+import torch.nn as nn
+import torch.nn.functional as F
+import math
+
+class GPTConfig:
+    vocab_size = 50257
+    n_positions = 1024
+    n_embd = 768
+    n_layer = 12
+    n_head = 12
+    dropout = 0.1
+    layer_norm_epsilon = 1e-5
+
+class CausalSelfAttention(nn.Module):
+    def __init__(self, config):
+        super().__init__()
+        assert config.n_embd % config.n_head == 0
+        
+        self.c_attn = nn.Linear(config.n_embd, 3 * config.n_embd)
+        self.c_proj = nn.Linear(config.n_embd, config.n_embd)
+        self.attn_dropout = nn.Dropout(config.dropout)
+        self.resid_dropout = nn.Dropout(config.dropout)
+        self.n_head = config.n_head
+        self.n_embd = config.n_embd
+    
+    def forward(self, x, layer_past=None):
+        B, T, C = x.size()
+        
+        qkv = self.c_attn(x)
+        q, k, v = qkv.split(self.n_embd, dim=2)
+        
+        k = k.view(B, T, self.n_head, C // self.n_head).transpose(1, 2)
+        q = q.view(B, T, self.n_head, C // self.n_head).transpose(1, 2)
+        v = v.view(B, T, self.n_head, C // self.n_head).transpose(1, 2)
+        
+        if layer_past is not None:
+            past_k, past_v = layer_past
+            k = torch.cat([past_k, k], dim=-2)
+            v = torch.cat([past_v, v], dim=-2)
+        
+        present = (k, v)
+        
+        # 注意力計算
+        att = (q @ k.transpose(-2, -1)) * (1.0 / math.sqrt(k.size(-1)))
+        att = att.masked_fill(torch.tril(att, diagonal=0) == 0, float('-inf'))
+        att = F.softmax(att, dim=-1)
+        att = self.attn_dropout(att)
+        
+        y = att @ v
+        y = y.transpose(1, 2).contiguous().view(B, T, C)
+        y = self.resid_dropout(self.c_proj(y))
+        
+        return y, present
+
+class GPTLayer(nn.Module):
+    def __init__(self, config):
+        super().__init__()
+        self.ln_1 = nn.LayerNorm(config.n_embd, eps=config.layer_norm_epsilon)
+        self.attn = CausalSelfAttention(config)
+        self.ln_2 = nn.LayerNorm(config.n_embd, eps=config.layer_norm_epsilon)
+        self.mlp = nn.Sequential(
+            nn.Linear(config.n_embd, 4 * config.n_embd),
+            nn.GELU(),
+            nn.Linear(4 * config.n_embd, config.n_embd),
+            nn.Dropout(config.dropout),
+        )
+    
+    def forward(self, x, layer_past=None):
+        attn_out, present = self.attn(self.ln_1(x), layer_past=layer_past)
+        x = x + attn_out
+        x = x + self.mlp(self.ln_2(x))
+        return x, present
+
+class GPT(nn.Module):
+    def __init__(self, config):
+        super().__init__()
+        self.config = config
+        
+        self.wte = nn.Embedding(config.vocab_size, config.n_embd)
+        self.wpe = nn.Embedding(config.n_positions, config.n_embd)
+        self.drop = nn.Dropout(config.dropout)
+        
+        self.h = nn.ModuleList([GPTLayer(config) for _ in range(config.n_layer)])
+        self.ln_f = nn.LayerNorm(config.n_embd, eps=config.layer_norm_epsilon)
+        self.lm_head = nn.Linear(config.n_embd, config.vocab_size, bias=False)
+    
+    def forward(self, input_ids, past=None):
+        B, T = input_ids.size()
+        
+        pos = torch.arange(0, T, device=input_ids.device).unsqueeze(0)
+        tok_emb = self.wte(input_ids)
+        pos_emb = self.wpe(pos)
+        
+        x = self.drop(tok_emb + pos_emb)
+        
+        presents = [] if past is None else []
+        for i, layer in enumerate(self.h):
+            layer_past = past[i] if past is not None else None
+            x, present = layer(x, layer_past=layer_past)
+            presents.append(present)
+        
+        x = self.ln_f(x)
+        logits = self.lm_head(x)
+        
+        return logits, presents
+
+# 初始化模型
+config = GPTConfig()
+model = GPT(config)
+print(f"模型參數數量: {sum(p.numel() for p in model.parameters()):,}")</code></pre>
+                    </div>
+                </div>
+
+                <div class="card">
+                    <h3>12.2 生成示例</h3>
+                    <div class="code-wrapper">
+                        <button class="copy-btn" onclick="copyCode(this)">複製</button>
+                        <pre class="language-python"><code>def generate(model, prompt, max_new_tokens=50, temperature=1.0):
+    model.eval()
+    input_ids = tokenizer.encode(prompt).ids
+    input_ids = torch.tensor([input_ids]).cuda()
+    past = None
+    
+    for _ in range(max_new_tokens):
+        with torch.no_grad():
+            logits, past = model(input_ids[:, -1:], past=past)
+            logits = logits[:, -1, :] / temperature
+            probs = F.softmax(logits, dim=-1)
+            next_token = torch.multinomial(probs, num_samples=1)
+            input_ids = torch.cat([input_ids, next_token], dim=-1)
+    
+    return tokenizer.decode(input_ids[0].tolist())
+
+# 使用示例
+output = generate(model, "The future of AI is")
+print(output)</code></pre>
+                    </div>
+                </div>
+            </section>
+
+            <!-- History Timeline -->
+            <section>
+                <h2>📜 Transformer 發展歷程</h2>
+                <div class="timeline">
+                    <div class="timeline-item">
+                        <div class="timeline-date">2014</div>
+                        <div class="timeline-title">Seq2Seq + Attention</div>
+                        <div class="timeline-desc">Bahdanau 等人提出帶有注意力機制的 Seq2Seq 模型</div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-date">2015</div>
+                        <div class="timeline-title">Neural Machine Translation</div>
+                        <div class="timeline-desc">注意力機制開始廣泛應用於神經機器翻譯</div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-date">2017</div>
+                        <div class="timeline-title">"Attention Is All You Need"</div>
+                        <div class="timeline-desc">Vaswani 等人發表 Transformer 論文，完全拋棄循環結構</div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-date">2018</div>
+                        <div class="timeline-title">BERT & GPT</div>
+                        <div class="timeline-desc">BERT 與 GPT 相繼發布，預訓練時代來臨</div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-date">2019</div>
+                        <div class="timeline-title">Transformer-XL</div>
+                        <div class="timeline-desc">引入相對位置編碼，解決長序列問題</div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-date">2020</div>
+                        <div class="timeline-title">GPT-3</div>
+                        <div class="timeline-desc">175B 參數，展現湧現能力</div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-date">2022</div>
+                        <div class="timeline-title">FlashAttention</div>
+                        <div class="timeline-desc">Dao 等人提出 IO 高效的注意力實現</div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-date">2023</div>
+                        <div class="timeline-title">Mamba / Ring Attention</div>
+                        <div class="timeline-desc">SSM 架構挑戰 Transformer，無限上下文</div>
+                    </div>
+                    <div class="timeline-item">
+                        <div class="timeline-date">2024-2025</div>
+                        <div class="timeline-title">LLM 時代</div>
+                        <div class="timeline-desc">GPT-4o, Claude 3, Gemini 等大語言模型蓬勃發展</div>
+                    </div>
+                </div>
+            </section>
+
+            <!-- Conclusion -->
+            <section>
+                <div class="card" style="background: linear-gradient(135deg, rgba(139, 92, 246, 0.1), rgba(6, 182, 212, 0.1)); border: none;">
+                    <h3>🎓 總結</h3>
+                    <p>Transformer 架構的革命性成功並非偶然，其每個組件都有深刻的數學根源和工程考量。從注意力機制的縮放因子，到位置編碼的三角函數設計；從 Pre-LN 的穩定訓練，到 FlashAttention 的內存優化——每一個細節都經過深入思考。</p>
+                    <p>隨著 SSM、Ring Attention 等新架構的出現，我們正在見證序列建模的新篇章。但無論架構如何演變，對數學原理的深入理解始終是創新的基石。</p>
+                    <p style="text-align: center; margin-top: 1.5rem; color: var(--accent-primary); font-weight: 600;">
+                        希望本指南能成為您探索序列建模之路的堅實起點。
+                    </p>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Scroll to Top Button -->
+    <button class="scroll-top" id="scrollTop">↑</button>
+
+    <!-- Footer -->
+    <footer>
+        <div class="container">
+            <div style="color: var(--text-muted); font-size: 0.875rem;">
+                © 2025 Transformer Atlas - 深度學習得力助手
+            </div>
+            <div class="footer-links">
+                <a href="#hero">返回頂部</a>
+                <a href="https://github.com" target="_blank">GitHub</a>
+                <a href="#chapter1">第一章</a>
+            </div>
+        </div>
+    </footer>
+
+    <script>
+        // Theme Toggle
+        const themeToggle = document.getElementById('themeToggle');
+        const themeIcon = document.getElementById('themeIcon');
+        
+        themeToggle.addEventListener('click', () => {
+            const isDark = document.body.getAttribute('data-theme') !== 'light';
+            document.body.setAttribute('data-theme', isDark ? 'light' : 'dark');
+            themeIcon.textContent = isDark ? '☀️' : '🌙';
+        });
+
+        // Mobile Menu
+        const mobileMenuBtn = document.getElementById('mobileMenuBtn');
+        const sidebar = document.getElementById('sidebar');
+        
+        mobileMenuBtn.addEventListener('click', () => {
+            sidebar.classList.toggle('open');
+        });
+
+        // Progress Bar
+        const progressBar = document.getElementById('progressBar');
+        window.addEventListener('scroll', () => {
+            const scrollTop = window.scrollY;
+            const docHeight = document.documentElement.scrollHeight - window.innerHeight;
+            const progress = (scrollTop / docHeight) * 100;
+            progressBar.style.width = progress + '%';
+        });
+
+        // Scroll to Top
+        const scrollTopBtn = document.getElementById('scrollTop');
+        window.addEventListener('scroll', () => {
+            if (window.scrollY > 300) {
+                scrollTopBtn.classList.add('visible');
+            } else {
+                scrollTopBtn.classList.remove('visible');
+            }
+        });
+        
+        scrollTopBtn.addEventListener('click', () => {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        // Active Navigation
+        const navLinks = document.querySelectorAll('.sidebar-nav a');
+        const sections = document.querySelectorAll('section[id]');
+        
+        window.addEventListener('scroll', () => {
+            let current = '';
+            sections.forEach(section => {
+                const sectionTop = section.offsetTop - 100;
+                if (window.scrollY >= sectionTop) {
+                    current = section.getAttribute('id');
+                }
+            });
+            
+            navLinks.forEach(link => {
+                link.classList.remove('active');
+                if (link.getAttribute('href') === '#' + current) {
+                    link.classList.add('active');
+                }
+            });
+        });
+
+        // Copy Code Function
+        function copyCode(btn) {
+            const codeBlock = btn.parentElement.querySelector('code');
+            const text = codeBlock.textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                btn.textContent = '✓ 已複製';
+                setTimeout(() => {
+                    btn.textContent = '複製';
+                }, 2000);
+            });
+        }
+
+        // Search Functionality
+        const searchInput = document.getElementById('searchInput');
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase();
+            navLinks.forEach(link => {
+                const text = link.textContent.toLowerCase();
+                if (text.includes(query)) {
+                    link.style.display = 'flex';
+                } else {
+                    link.style.display = 'none';
+                }
+            });
+        });
+
+        // Render Math with KaTeX
+        document.addEventListener('DOMContentLoaded', function() {
+            renderMathInElement(document.body, {
+                delimiters: [
+                    {left: '$$', right: '$$', display: true},
+                    {left: '$', right: '$', display: false}
+                ],
+                throwOnError: false
+            });
+        });
+
+        // Initialize Charts when DOM is ready
+        document.addEventListener('DOMContentLoaded', function() {
+            // Softmax Chart
+            const softmaxCtx = document.getElementById('softmaxChart');
+            if (softmaxCtx) {
+                const tempSlider = document.getElementById('tempSlider');
+                const tempValue = document.getElementById('tempValue');
+                
+                const initialScores = [2.0, 1.0, 0.5, 0.1, -0.5];
+                const labels = ['Token 1', 'Token 2', 'Token 3', 'Token 4', 'Token 5'];
+                
+                const softmaxChart = new Chart(softmaxCtx, {
+                    type: 'bar',
+                    data: {
+                        labels: labels,
+                        datasets: [{
+                            label: 'Attention Probability',
+                            data: initialScores.map(s => Math.exp(s) / initialScores.map(x => Math.exp(x)).reduce((a, b) => a + b)),
+                            backgroundColor: 'rgba(139, 92, 246, 0.8)',
+                            borderColor: 'rgba(139, 92, 246, 1)',
+                            borderWidth: 1
+                        }]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                beginAtZero: true,
+                                max: 1,
+                                grid: { color: 'rgba(255,255,255,0.1)' },
+                                ticks: { color: '#94a3b8' }
+                            },
+                            x: {
+                                grid: { display: false },
+                                ticks: { color: '#94a3b8' }
+                            }
+                        },
+                        plugins: {
+                            legend: { display: false }
+                        }
+                    }
+                });
+                
+                tempSlider.addEventListener('input', (e) => {
+                    const temp = parseFloat(e.target.value);
+                    tempValue.textContent = temp.toFixed(1);
+                    
+                    const scaledScores = initialScores.map(s => s / temp);
+                    const expScores = scaledScores.map(s => Math.exp(s));
+                    const sumExp = expScores.reduce((a, b) => a + b, 0);
+                    const probs = expScores.map(s => s / sumExp);
+                    
+                    softmaxChart.data.datasets[0].data = probs;
+                    softmaxChart.update();
+                });
+            }
+            
+            // Positional Encoding Chart
+            const posEncodingCtx = document.getElementById('posEncodingChart');
+            if (posEncodingCtx) {
+                const dimSlider = document.getElementById('dimSlider');
+                const dimValue = document.getElementById('dimValue');
+                const posRangeSlider = document.getElementById('posRangeSlider');
+                const posRangeValue = document.getElementById('posRangeValue');
+                
+                function generatePosEncoding(maxPos, dim) {
+                    const positions = [];
+                    const sinValues = [];
+                    const cosValues = [];
+                    
+                    for (let pos = 0; pos < maxPos; pos++) {
+                        positions.push(pos);
+                        const divTerm = Math.exp(-Math.log(10000) * (2 * dim) / 64);
+                        sinValues.push(Math.sin(pos * divTerm));
+                        cosValues.push(Math.cos(pos * divTerm));
+                    }
+                    
+                    return { positions, sinValues, cosValues };
+                }
+                
+                const posChart = new Chart(posEncodingCtx, {
+                    type: 'line',
+                    data: {
+                        labels: [],
+                        datasets: [
+                            {
+                                label: 'sin',
+                                data: [],
+                                borderColor: 'rgba(139, 92, 246, 1)',
+                                backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                                fill: true,
+                                tension: 0.4
+                            },
+                            {
+                                label: 'cos',
+                                data: [],
+                                borderColor: 'rgba(6, 182, 212, 1)',
+                                backgroundColor: 'rgba(6, 182, 212, 0.1)',
+                                fill: true,
+                                tension: 0.4
+                            }
+                        ]
+                    },
+                    options: {
+                        responsive: true,
+                        maintainAspectRatio: false,
+                        scales: {
+                            y: {
+                                min: -1.2,
+                                max: 1.2,
+                                grid: { color: 'rgba(255,255,255,0.1)' },
+                                ticks: { color: '#94a3b8' }
+                            },
+                            x: {
+                                grid: { color: 'rgba(255,255,255,0.1)' },
+                                ticks: { color: '#94a3b8' }
+                            }
+                        },
+                        plugins: {
+                            legend: {
+                                labels: { color: '#94a3b8' }
+                            }
+                        }
+                    }
+                });
+                
+                function updatePosChart() {
+                    const dim = parseInt(dimSlider.value);
+                    const maxPos = parseInt(posRangeSlider.value);
+                    
+                    const data = generatePosEncoding(maxPos, dim);
+                    
+                    posChart.data.labels = data.positions;
+                    posChart.data.datasets[0].data = data.sinValues;
+                    posChart.data.datasets[1].data = data.cosValues;
+                    posChart.update();
+                }
+                
+                dimSlider.addEventListener('input', (e) => {
+                    dimValue.textContent = e.target.value;
+                    updatePosChart();
+                });
+                
+                posRangeSlider.addEventListener('input', (e) => {
+                    posRangeValue.textContent = e.target.value;
+                    updatePosChart();
+                });
+                
+                updatePosChart();
+            }
+            
+// Attention Matrix Visualization
+            const attentionViz = document.getElementById('attentionViz');
+            if (attentionViz) {
+                const gridSize = 6;
+                const attentionData = [];
+                
+                // Generate some realistic attention patterns
+                for (let i = 0; i < gridSize; i++) {
+                    attentionData[i] = [];
+                    for (let j = 0; j < gridSize; j++) {
+                        // Diagonal dominance with some spread
+                        let value = i === j ? 0.6 : 0;
+                        if (j < i) value = Math.random() * 0.3;
+                        if (j > i - 2 && j < i) value = Math.random() * 0.4;
+                        attentionData[i][j] = value;
+                    }
+                }
+                
+                for (let i = 0; i < gridSize; i++) {
+                    // Normalize each row
+                    const sum = attentionData[i].reduce((a, b) => a + b, 0);
+                    attentionData[i] = attentionData[i].map(v => v / sum);
+                }
+                
+                for (let i = 0; i < gridSize; i++) {
+                    for (let j = 0; j < gridSize; j++) {
+                        const cell = document.createElement('div');
+                        cell.className = 'attention-cell';
+                        const value = attentionData[i][j];
+                        const intensity = Math.floor(value * 255);
+                        cell.style.backgroundColor = `rgba(139, 92, 246, ${value})`;
+                        cell.textContent = value.toFixed(2);
+                        cell.title = `Query ${i+1} → Key ${j+1}: ${(value * 100).toFixed(1)}%`;
+                        
+                        cell.addEventListener('mouseenter', () => {
+                            cell.style.transform = 'scale(1.15)';
+                            cell.style.zIndex = '10';
+                        });
+                        
+                        cell.addEventListener('mouseleave', () => {
+                            cell.style.transform = 'scale(1)';
+                            cell.style.zIndex = '1';
+                        });
+                        
+                        attentionViz.appendChild(cell);
+                    }
+                }
+            }
+            
+            // Highlight.js
+            Prism.highlightAll();
+        });
+    </script>
+</body>
 </html>
